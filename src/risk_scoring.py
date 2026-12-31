@@ -1,4 +1,9 @@
-"""Calibrated risk scoring and security policy decision logic."""
+"""Weighted risk scoring and security policy decision logic.
+
+The 0-100 score is a hand-weighted fusion of ML probability, rule severity,
+and obfuscation signals. It is NOT a statistically calibrated probability:
+weights and thresholds are documented policy choices in config/settings.py.
+"""
 
 from __future__ import annotations
 
@@ -40,15 +45,26 @@ def compute_risk_assessment(
         + HYBRID_WEIGHTS["obfuscation_penalty"] * obf_score
     )
 
-    # Strong safety override: if a high-severity rule (>=0.85) fired, ensure at least SUSPICIOUS/MALICIOUS floor
+    # Strong safety overrides (floors), so a single very strong signal cannot
+    # be diluted by the weighted average:
+    # - a high-severity rule (>=0.88) blocks outright;
+    # - a very strong ML signal blocks on its own (previously ML=1.0 with no
+    #   rule hit fused to 0.55 and was only FLAGged);
+    # - a moderately strong rule score at least flags.
+    # The benign-context dampener is applied exactly once, inside
+    # rules_engine.evaluate_rules(); it is deliberately not re-applied here,
+    # and these floors run after it, so appended "educational" cues cannot
+    # talk a strong malicious signal down to SAFE.
     if any(m.severity >= 0.88 for m in rule_result.matches):
         fused = max(fused, 0.72)
-    elif rule_result.rule_score >= 0.70:
+    if ml_probability >= 0.95:
+        fused = max(fused, 0.72)
+    elif ml_probability >= 0.90:
+        fused = max(fused, 0.66)
+    elif ml_probability >= 0.85:
         fused = max(fused, 0.55)
-
-    # Benign educational dampener reduces borderline false positives
-    if rule_result.benign_dampener > 0 and not rule_result.matches:
-        fused = max(0.0, fused - rule_result.benign_dampener * 0.6)
+    if rule_result.rule_score >= 0.70:
+        fused = max(fused, 0.55)
 
     risk_score = round(min(100.0, max(0.0, fused * 100.0)), 1)
 

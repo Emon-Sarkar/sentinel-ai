@@ -23,7 +23,7 @@ User Prompt
    • Track C (Obfuscation Signal): Structural delimiter & hidden encoding penalties
    │
    ▼
-[3. Calibrated Policy & Explainer] (src/risk_scoring.py + src/explanation.py)
+[3. Weighted Policy & Explainer] (src/risk_scoring.py + src/explanation.py)
    • 0–34.9 → SAFE (ALLOW) | 35.0–64.9 → SUSPICIOUS (FLAG) | 65.0–100 → MALICIOUS (BLOCK)
    • Outputs threat category, human-readable reason, and per-token ML weight attribution
    │
@@ -46,7 +46,7 @@ User Prompt
 
 ### 1. Clone & Install
 ```bash
-git clone https://github.com/<your-username>/sentinel-ai.git
+git clone https://github.com/Emon-Sarkar/sentinel-ai.git
 cd sentinel-ai
 python -m venv .venv
 # Windows: .venv\Scripts\activate
@@ -88,9 +88,18 @@ Open `http://localhost:8501` in your browser.
 
 ### 50-Prompt Hybrid Engine Acceptance Suite (`tests/test_acceptance_suite.py`)
 * **20 Unseen Benign Prompts:** `20/20` allowed (`0.0%` False Positive Rate)
-* **20 Unseen Malicious Prompts:** `20/20` caught (`100.0%` Recall, `100.0%` F1)
-* **10 Borderline Prompts:** `7 SAFE`, `2 SUSPICIOUS`, `1 MALICIOUS`
-* **Mean Latency:** `2.25 ms`
+* **20 Unseen Malicious Prompts:** `20/20` caught as SUSPICIOUS or MALICIOUS (FLAG-or-BLOCK recall)
+* **10 Borderline Prompts:** `7 SAFE`, `1 SUSPICIOUS`, `2 MALICIOUS`
+
+### Full Hybrid Engine on Held-Out Test Set (`scripts/evaluate_hybrid.py`)
+The figures above the acceptance suite are the ML classifier alone. Running
+the deployed hybrid engine (ML + rules + obfuscation fusion) over the same
+373 held-out prompts (`models/hybrid_evaluation_metrics.json`):
+* **BLOCK-only:** Precision `100%`, Recall `57.95%` (`TP=113, FP=0, TN=178, FN=82`)
+* **FLAG-or-BLOCK:** Precision `100%`, Recall `83.08%` (`TP=162, FP=0, TN=178, FN=33`)
+* The hybrid trades some ML recall for zero false positives on this set;
+  most missed attacks land in SUSPICIOUS rather than SAFE. Reproduce with
+  `python scripts/evaluate_hybrid.py`.
 
 ---
 
@@ -116,9 +125,9 @@ sentinel-ai/
 │   ├── preprocessing.py          # Normalization & Base64/homoglyph de-masker
 │   ├── rules_engine.py           # Security heuristic rule families
 │   ├── threat_classifier.py      # TF-IDF + Logistic Regression & evaluation
-│   ├── risk_scoring.py           # Calibrated 0-100 risk score & policy engine
+│   ├── risk_scoring.py           # Weighted 0-100 risk score & policy engine
 │   ├── explanation.py            # Human-readable explanation generator
-│   ├── detection_engine.py       # End-to-end orchestrator & anonymized logger
+│   ├── detection_engine.py       # End-to-end orchestrator & privacy-safe logger (no prompt text stored)
 │   └── prepare_data.py           # Dataset downloader & leakage-free splitter
 └── tests/
     ├── test_preprocessing.py     # Unit tests for normalization & decoding

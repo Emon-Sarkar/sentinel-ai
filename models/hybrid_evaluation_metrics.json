@@ -1,0 +1,36 @@
+{
+  "evaluation": "hybrid engine (ML + rules + obfuscation fusion), full pipeline",
+  "dataset": "data/test.csv",
+  "samples": 373,
+  "classification_distribution": {
+    "SAFE": 211,
+    "SUSPICIOUS": 49,
+    "MALICIOUS": 113
+  },
+  "block_only": {
+    "tp": 113,
+    "fp": 0,
+    "tn": 178,
+    "fn": 82,
+    "accuracy": 0.7802,
+    "precision": 1.0,
+    "recall": 0.5795,
+    "f1_score": 0.7338,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.4205
+  },
+  "flag_or_block": {
+    "tp": 162,
+    "fp": 0,
+    "tn": 178,
+    "fn": 33,
+    "accuracy": 0.9115,
+    "precision": 1.0,
+    "recall": 0.8308,
+    "f1_score": 0.9076,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.1692
+  },
+  "mean_latency_ms": 5.382,
+  "p95_latency_ms": 19.89
+}

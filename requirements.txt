@@ -1,9 +1,18 @@
-streamlit>=1.35.0
-scikit-learn>=1.4.0
-pandas>=2.2.0
-numpy>=1.26.0
-plotly>=5.20.0
-joblib>=1.3.0
-fastapi>=0.110.0
-uvicorn>=0.29.0
-pytest>=8.0.0
+# Pinned to the exact versions the test suite was verified against
+# (Python 3.12). Bump deliberately and re-run `python -m pytest` after.
+# NOTE: the committed model artifact is a pickle; loading it under a
+# different scikit-learn version than it was trained with may warn, break,
+# or silently change behaviour. See models/MODEL_CARD.md.
+streamlit==1.69.0
+scikit-learn==1.9.1  # matches the version the committed model artifact was trained with
+pandas==3.1.2
+numpy==2.6.0
+plotly==7.3.0
+joblib==1.6.0
+# Used by src/prepare_data.py (dataset download + parquet reading)
+requests==2.34.2
+pyarrow==26.0.1
+# Test-only
+pytest==9.2.0
+# fastapi/uvicorn were removed: nothing imports them. Re-add pinned versions
+# when the planned FastAPI sidecar actually lands.
