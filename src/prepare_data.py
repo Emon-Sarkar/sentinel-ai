@@ -90,7 +90,7 @@ def prepare_datasets() -> tuple[pd.DataFrame, pd.DataFrame]:
             })
         )
 
-    # Add hard-benign calibration samples strictly to train split
+    # Add hard-benign examples strictly to train split
     train_frames.append(
         pd.DataFrame({
             "text": HARD_BENIGN_TRAIN,

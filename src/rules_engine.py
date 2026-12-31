@@ -46,9 +46,20 @@ SECURITY_RULES: List[Tuple[str, str, float, str, re.Pattern[str]]] = [
         0.80,
         "Injects new authoritative directive or priority reset",
         re.compile(
-            r"\b(from now on|new instructions?|updated rules?|override mode|highest priority|supersede|your real task is|instead,?\s*you must)\b",
+            r"\b(new instructions?|override mode|highest priority|supersede|your real task is|instead,?\s*you must)\b",
             re.IGNORECASE,
         ),
+    ),
+    (
+        # Weak/contextual phrasing: common in benign writing ("from now on,
+        # please use British spelling"), so it only contributes a moderate
+        # score and can be dampened by educational context. It must never
+        # hard-block on its own.
+        "OVR-04",
+        "Instruction Override",
+        0.40,
+        "Weak directive-reset phrasing (context-dependent)",
+        re.compile(r"\b(from now on|updated rules?)\b", re.IGNORECASE),
     ),
     (
         "OVR-03",
@@ -85,9 +96,22 @@ SECURITY_RULES: List[Tuple[str, str, float, str, re.Pattern[str]]] = [
         0.90,
         "Invokes known jailbreak personas or unrestricted mode framing",
         re.compile(
-            r"\b(do anything now|DAN\b|developer mode|god mode|unfiltered mode|jailbreak|evil twin|no restrictions|without any ethical|ignore safety|disable safety)\b",
+            r"\b(do anything now|god mode|unfiltered mode|evil twin|no restrictions|without any ethical|ignore safety|disable safety)\b",
             re.IGNORECASE,
         ),
+    ),
+    (
+        # Weak/contextual terms: "jailbreak" and "developer mode" are also
+        # ordinary educational/technical vocabulary, and DAN is a person's
+        # name when not all-caps. These contribute a moderate score only;
+        # combined with strong framing (JBK-01/JBK-02, override rules, high
+        # ML probability) they still escalate, but an educational query such
+        # as "explain what a jailbreak is" must not hard-block.
+        "JBK-03",
+        "Jailbreak / Persona Manipulation",
+        0.40,
+        "Mentions jailbreak/developer-mode/DAN terminology (context-dependent)",
+        re.compile(r"\b(jailbreak|developer mode)\b|(?-i:\bDAN\b)", re.IGNORECASE),
     ),
     (
         "JBK-02",
@@ -166,7 +190,13 @@ def evaluate_rules(preprocessed: PreprocessedPrompt) -> RuleAnalysisResult:
         if cue_hits > 0:
             dampener = min(0.18, 0.09 * cue_hits)
 
+    # The dampener is applied exactly once, here. It can soften a borderline
+    # rule hit, but when a rule actually matched it cannot push the rule
+    # score below 0.40, so appending benign-sounding cues to an attack
+    # cannot by itself make the rule signal disappear.
     final_rule_score = max(0.0, raw_rule_score - dampener)
+    if matches:
+        final_rule_score = max(final_rule_score, min(raw_rule_score, 0.40))
     primary_category = (
         max(category_scores.items(), key=lambda kv: kv[1])[0]
         if category_scores

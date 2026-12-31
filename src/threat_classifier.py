@@ -139,7 +139,11 @@ class ThreatClassifier:
         self._word_coef = self.clf.coef_[0][: len(self._word_feature_names)]
 
     def predict_with_features(self, text: str, top_k: int = 6) -> Tuple[float, List[Tuple[str, float]]]:
-        """Return calibrated malicious probability [0,1] and top word-ngram contributors."""
+        """Return the model's malicious-class probability [0,1] and top word-ngram contributors.
+
+        Note: this is the raw logistic-regression probability; no probability
+        calibration (e.g. CalibratedClassifierCV) is applied.
+        """
         prob = float(self.pipeline.predict_proba([text])[0, 1])
 
         # Compute per-token contribution from word TF-IDF * linear model weights
